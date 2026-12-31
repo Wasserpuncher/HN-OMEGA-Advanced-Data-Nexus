@@ -538,11 +538,15 @@
 
         // --- API HANDLER (WITH DEBOUNCING & CACHE) ---
         const API = {
+            pending: 0,
             fetch: async (endpoint) => {
                 const t0 = performance.now();
-                document.getElementById('ind-api').classList.add('busy');
+                const indicator = document.getElementById('ind-api');
+                API.pending++;
+                indicator.classList.add('busy');
                 try {
                     const res = await fetch(`${CONFIG.apiBase}/${endpoint}.json`);
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
                     const data = await res.json();
                     
                     // Latency Calc
@@ -551,15 +555,17 @@
                     latDisp.innerText = lat + 'ms';
                     latDisp.style.color = lat > 500 ? 'var(--alert)' : 'var(--txt-muted)';
                     
-                    document.getElementById('ind-api').classList.remove('busy');
+                    indicator.classList.remove('error');
                     document.getElementById('ind-net').classList.add('active');
                     setTimeout(() => document.getElementById('ind-net').classList.remove('active'), 200);
                     
                     return data;
                 } catch (e) {
                     console.error("API_ERR", e);
-                    document.getElementById('ind-api').classList.add('error');
+                    indicator.classList.add('error');
                     return null;
+                } finally {
+                    if (--API.pending === 0) indicator.classList.remove('busy');
                 }
             },
 
